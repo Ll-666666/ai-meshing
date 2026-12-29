@@ -1,0 +1,46 @@
+{
+  "source": "plate.step",
+  "dimensions_mm": [
+    100.0000002,
+    50.0000002,
+    5.000000200000001
+  ],
+  "global_mm": 1.6666667333333336,
+  "cylinders": [
+    {
+      "face": 7,
+      "radius_mm": 5.0,
+      "target_mm": 0.4908738521234052,
+      "arc_segments": [
+        64,
+        64
+      ]
+    }
+  ],
+  "faces": {
+    "left": 1,
+    "front": 2,
+    "top": 3,
+    "back": 4,
+    "bottom": 5,
+    "right": 6,
+    "hole": 7
+  },
+  "physical_ids": {
+    "left": 2,
+    "front": 3,
+    "top": 4,
+    "back": 5,
+    "bottom": 6,
+    "right": 7,
+    "hole": 8,
+    "solid": 1
+  },
+  "nodes": 10395,
+  "tet4": 42417,
+  "min_SICN": 0.29752645559295066,
+  "mean_SICN": 0.7881317235345439,
+  "cad_mm3": 24607.300918301255,
+  "mesh_mm3": 24607.77236001821,
+  "volume_error_pct": 0.0019158611443081952
+}

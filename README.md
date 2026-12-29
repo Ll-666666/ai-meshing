@@ -1,8 +1,8 @@
 # AI Meshing
 
-用 Python 和 Gmsh 生成带孔平板的三维四面体网格，再用 PyVista 和 VTK 检查网格内部。**v0.2.0** 新增交互式查看器，支持动态剖切、质量云图、单元拾取和最低质量单元定位。
+**v0.3.0 支持直接导入 STEP / STP 文件。** 选择一个封闭实体，程序会读取尺寸、识别圆柱面、在孔壁附近加密，并生成一阶四面体网格。用内置查看器剖开模型、查看质量云图或拾取单元。
 
-![带孔平板的三维 SICN 云图及左侧操作面板](docs/refined_quality_full.png)
+![从 STEP 重新划分的带孔平板，橙色为厚度中间的网格截面](docs/step/clip.png)
 
 ## 快速开始
 
@@ -17,7 +17,54 @@ py -3.12 -m venv .venv
 
 生成脚本会覆盖 `plate/` 下的同名输出，包括 STEP 几何、MSH 和 VTU 网格、对比图及质量统计。查看器默认打开加密网格。要对比均匀网格，运行 `.\.venv\Scripts\python.exe mesh_viewer.py plate/uniform.vtu`。
 
-## v0.2.0 实测效果
+## v0.3.0 导入外部 STEP
+
+安装依赖后，无需运行示例建模脚本即可导入已有文件。在 PowerShell 中运行以下命令之一。
+
+```powershell
+# 选择文件，自动划分并打开查看器（需要 Tk）
+.\.venv\Scripts\python.exe step_mesh.py
+# 复现带孔平板示例，先用 plate_mesh.py 生成 plate.step
+.\.venv\Scripts\python.exe step_mesh.py plate/plate.step --preview
+# 指定全局尺寸（mm）及输出目录
+.\.venv\Scripts\python.exe step_mesh.py "D:\CAD\bracket.stp" --size 2 --out step_results/bracket --view
+```
+
+默认写入 `step_results/<文件名>/`，同名结果会覆盖。MSH 2.2 保存物理组，VTU 用于查看，report.json 记录尺寸、分组及质量。使用 --preview 可另存四张截图。
+
+仅支持单个封闭实体，导入单位统一为 mm。默认全局尺寸取轴对齐包围盒最长边的 1/30 和最短边的 1/3 中较小者。解析圆柱面按圆周 64 等分设置局部尺寸上限。hole 表示内凹圆柱面候选，不能据此判定通孔。旋转薄壁件、复杂曲面和小间隙需要复核尺寸与网格。装配体请先拆分。
+
+### STEP 导入实测
+
+将原来生成的 `plate/plate.step` 重新导入，全程未手动输入尺寸。程序读出 100 × 50 × 5 mm 的平板和半径 5 mm 的孔壁，将六个外表面与孔壁分别命名，另建一个实体组。全局目标尺寸为 1.667 mm，孔壁附近降至 0.491 mm。上下孔口各划分为 64 段。
+
+![STEP 自动划分后的完整三维网格](docs/step/full.png)
+
+| Z = 2.5 mm 的独立截面 | 同一剖切位置的 SICN 质量云图 |
+|---|---|
+| [![孔边加密向外逐渐过渡](docs/step/section.png)](docs/step/section.png) | [![截面颜色取自原始四面体的 SICN](docs/step/quality.png)](docs/step/quality.png) |
+
+### 与原有网格对比
+
+三次计算使用相同的平板尺寸。前两列来自 [直接建模报告](docs/step/direct.json)，最后一列来自 [STEP 导入报告](docs/step/imported.json)。
+
+| 指标 | 直接建模 · 均匀 | 直接建模 · 孔边加密 | STEP 导入 · 自动加密 |
+|---|---:|---:|---:|
+| 节点数 | 6,651 | 10,410 | 10,395 |
+| Tet4 单元数 | 25,041 | 42,533 | 42,417 |
+| 上孔口分段数 | 19 | 64 | 64 |
+| 最小 SICN | 0.262787 | 0.296915 | 0.297526 |
+| 平均 SICN | 0.784581 | 0.787978 | 0.788132 |
+| 网格体积（mm³） | 24,612.509792 | 24,607.772487 | 24,607.772360 |
+| 体积相对误差 | 0.021168% | 0.001916% | 0.001916% |
+
+与原有孔边加密网格相比，STEP 导入后少了 116 个四面体（约 0.27%），孔口分段数相同，平均 SICN 相差约 0.00015。两次加密的几何离散精度接近。这个案例没有进行应力收敛验证。
+
+复现时先运行 `plate_mesh.py`，再运行上面的 `--preview` 命令。使用 `.\.venv\Scripts\python.exe -m pytest -q test_step_mesh.py` 检查平板、偏置长方体及双实体拒绝逻辑。
+
+## v0.2.0 交互查看器
+
+![原始加密网格的三维 SICN 云图及左侧操作面板](docs/refined_quality_full.png)
 
 以下截图均来自示例平板的 42,533 个一阶四面体。SICN 越接近 1，单元形状越接近正四面体。本例最小值为 **0.2969**，平均值为 **0.7880**。左侧统计覆盖全模型，色标用于比较单元形状，工程验收阈值需另行确定。
 
@@ -61,7 +108,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe mesh_viewer.py --test
 ```
 
-查看器支持含一阶四面体的 VTU，混合网格只显示 Tet4 部分。生成脚本目前仅支持内建的单孔平板，尚未接入自然语言规划或任意 STEP 导入。
+查看器支持含一阶四面体的 VTU，混合网格只显示 Tet4 部分。内建平板由 plate_mesh.py 生成，外部模型使用 step_mesh.py。目前尚未接入自然语言规划。
 
 ![均匀网格与孔边加密网格](docs/comparison.png)
 
