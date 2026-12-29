@@ -1,6 +1,85 @@
 # AI Meshing
 
-用 Python 和 Gmsh 将单实体 STEP / STP 文件划分为四面体网格，通过交互式查看器检查截面与单元质量。
+用 Python 和 Gmsh 从单实体 STEP 生成四面体网格，根据静力学工况局部加密，并在三维查看器中检查网格质量。
+
+## v0.6.0 多软件网格导出
+
+**COMSOL 6.2 实测通过。** 双筋底板网格保存为 MPH 并重新打开后，22 个边界组和 1 个实体组均可按原名称选择。需要保留名称时，请使用下面的 COMSOL 批处理步骤生成 MPH。单独导入 MPHTXT 只保留分区编号。
+
+| 目标软件 | 输出文件和分组 | 本次验证范围 |
+|---|---|---|
+| COMSOL 6.2 | `mesh.mphtxt` 保存分区，`AI_Meshing.mph` 保存命名选择 | 原生导入、保存、重新打开，另在副本中绑定固定约束和边界载荷 |
+| Abaqus / CalculiX | `mesh.inp` 含 C3D4、实体 ELSET、边界 NSET 和 SURFACE | 回读坐标、单元连接、22 个节点集和 22 个单元面集合 |
+| Nastran | `mesh.bdf` 含 GRID、CTETRA 和 SET1，名称写入注释 | 回读坐标、单元连接和 22 个节点集 |
+
+INP 和 BDF 使用 meshio 及集合对照程序检查，尚未在对应求解器中实际导入。BDF 的属性号 1 待定义。输出为网格，求解前须补充材料、属性、载荷、约束和研究设置。
+
+### 从 v0.5.0 工况网格复现
+
+在 Windows PowerShell 中进入项目根目录，使用 Python 3.12。已有虚拟环境和示例网格时可从第 2 步开始。
+
+```powershell
+# 1. 安装依赖，生成双筋底板的工况网格
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe step_mesh.py examples/feature_fixture.step --case examples/solid_case.json --out step_results/stress
+
+# 2. 导出 MPHTXT、INP、BDF 和分组信息，回读 INP 与 BDF
+.\.venv\Scripts\python.exe export_mesh.py step_results/stress/mesh.msh --out exports/v060
+.\.venv\Scripts\python.exe verify_export.py step_results/stress/mesh.msh exports/v060
+
+# 3. 可选，需要本机 COMSOL 6.2 和有效许可。按安装位置调整 -Bin
+.\comsol62.ps1 -Folder exports/v060 -Bin 'D:\COMSOL62\Multiphysics\bin\win64'
+```
+
+在 COMSOL 打开 `exports/v060/AI_Meshing.mph`，在组件的“定义”下查看显式选择。边界编号对照见同目录的 `boundaries.csv`。通用脚本输出纯网格模型，下述物理场绑定在独立测试副本中完成。
+
+- **输入范围**　毫米制 Gmsh MSH，单实体、正体积 Tet4、完整且互不重叠的外表面三角形物理组。分组名称请使用字母开头的英文、数字及下划线，最长 60 字符。
+- **批处理**　[PowerShell 脚本](comsol62.ps1) 编译[导出器](export_mesh.py)生成的 Java 文件，请仅在可信输出目录运行。默认暂存到 COMSOL 用户应用文件夹，可用 `-AppFiles` 指定已许可目录。保留暂存网格供重新构建，迁移机器后若需重导，请更新 Import 节点的文件路径。
+
+### COMSOL 6.2.0.290 实际验证
+
+测试使用 [v0.5.0 双筋底板](examples/feature_fixture.step)的[工况网格](docs/solid/report.json)。原生批处理的[首次导入结果](docs/export/ImportMesh.txt)与[保存后回读结果](docs/export/CheckMesh.txt)一致。
+
+| 检查项 | 原始网格 | COMSOL 回读 |
+|---|---:|---:|
+| 外形尺寸（mm） | 100 × 60 × 30 | 100 × 60 × 30 |
+| 节点 | 32,781 | 32,781 |
+| 四面体 | 132,838 | 132,838 |
+| 外表面三角形 | 42,848 | 42,848 |
+| 边界分组 | 22 | 22 个同名选择 |
+| 实体分组 | solid | solid |
+
+[固体力学绑定记录](docs/export/validation.txt) 显示，`hole` 与 `hole_10` 成功绑定 Fixed，`top` 与 `top_22` 成功绑定 BoundaryLoad。此次检查了选区关联，未指定载荷数值或执行力学求解。
+
+### 原始物理组与 COMSOL 边界映射
+
+COMSOL 导入时重新编号。[Java 模板](ImportMesh.java.in) 根据三角形数量、总面积及面积加权中心逐组匹配，再按原名称建立选择。匹配不唯一、缺失或有多余分区时停止。下表编号仅适用于本次网格。可下载[原始分组 JSON](docs/export/groups.json)和[映射 CSV](docs/export/boundaries.csv)核对。
+
+| 原始名称 | Gmsh 物理组 | COMSOL 边界 | 三角形数 | 面积（mm²） | 绑定测试 |
+|---|---:|---:|---:|---:|---|
+| `front` | 2 | 6 | 481 | 1092.000 | — |
+| `cylinder` | 3 | 2 | 786 | 113.064 | — |
+| `face_3` | 4 | 21 | 66 | 50.912 | — |
+| `bottom` | 5 | 3 | 3644 | 5859.056 | — |
+| `face_5` | 6 | 4 | 5880 | 5326.140 | — |
+| `left` | 7 | 1 | 373 | 648.000 | — |
+| `right` | 8 | 22 | 182 | 684.000 | — |
+| `back` | 9 | 5 | 248 | 1200.000 | — |
+| `hole` | 10 | 7 | 5774 | 376.920 | 固定约束 |
+| `hole_10` | 11 | 18 | 7060 | 301.535 | 固定约束 |
+| `hole_11` | 12 | 16 | 1800 | 263.816 | — |
+| `face_12` | 13 | 8 | 197 | 36.000 | — |
+| `face_13` | 14 | 11 | 6039 | 1080.000 | — |
+| `face_14` | 15 | 9 | 6033 | 1080.000 | — |
+| `face_15` | 16 | 19 | 225 | 36.000 | — |
+| `face_16` | 17 | 12 | 93 | 90.000 | — |
+| `face_17` | 18 | 15 | 486 | 1080.000 | — |
+| `face_18` | 19 | 13 | 1670 | 1080.000 | — |
+| `face_19` | 20 | 20 | 91 | 90.000 | — |
+| `face_20` | 21 | 17 | 508 | 112.916 | — |
+| `top` | 22 | 10 | 566 | 120.000 | 边界载荷 |
+| `top_22` | 23 | 14 | 646 | 300.000 | 边界载荷 |
 
 ## v0.5.0 固体力学智能网格策略规划 Skill
 

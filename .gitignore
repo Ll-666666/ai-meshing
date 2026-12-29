@@ -6,3 +6,4 @@ __pycache__/
 plate/
 step_results/
 .pytest_cache/
+exports/

@@ -1,0 +1,87 @@
+import com.comsol.model.*;
+import com.comsol.model.util.*;
+import java.util.*;
+
+public class ImportMesh {
+  static Model model;
+  static final boolean reload = false;
+  static Map<Integer,double[]> stats = new TreeMap<Integer,double[]>();
+  static void check(String name,int count,double area,double x,double y,double z) {
+    int id=-1;
+    for (int key:stats.keySet()) {
+      double[] a=stats.get(key);
+      if(a[0]==count && Math.abs(a[1]-area)<1e-6 &&
+         Math.abs(a[2]/area-x)<1e-6 && Math.abs(a[3]/area-y)<1e-6 && Math.abs(a[4]/area-z)<1e-6) {
+        if(id!=-1) throw new RuntimeException("Ambiguous "+name);
+        id=key;
+      }
+    }
+    if(id<0) throw new RuntimeException("Unmatched "+name);
+    String tag="am_"+name;
+    if (!reload) {
+    model.component("comp1").selection().create(tag,"Explicit");
+    model.component("comp1").selection(tag).geom(2);
+    model.component("comp1").selection(tag).set(new int[]{id});
+    model.component("comp1").selection(tag).label(name);
+    }
+    if(!name.equals(model.component("comp1").selection(tag).label()) ||
+       !Arrays.equals(model.component("comp1").selection(tag).entities(2),new int[]{id}))
+      throw new RuntimeException(name);
+    System.out.println("GROUP "+name+" "+id+" "+count+" "+stats.get(id)[1]);
+    stats.remove(id);
+  }
+  public static Model run() throws Exception {
+    if(reload) {
+      model=ModelUtil.load("Model","@DIR@/saved.mph");
+    } else {
+    model=ModelUtil.create("Model");
+    model.component().create("comp1",true);
+    model.component("comp1").geom().create("geom1",3);
+    model.component("comp1").geom("geom1").lengthUnit("mm");
+    model.component("comp1").mesh().create("mesh1");
+    MeshSequence m=model.component("comp1").mesh("mesh1");
+    m.create("imp1","Import");
+    m.feature("imp1").set("filename","@DIR@/mesh.mphtxt");
+    m.run();
+    }
+    MeshSequence m=model.component("comp1").mesh("mesh1");
+    if(!"mm".equals(model.component("comp1").geom("geom1").lengthUnit())) throw new RuntimeException("Units");
+    double[][] p=m.getVertex();
+    for(int k=0;k<3;k++){
+      System.out.println("RANGE "+k+" "+Arrays.stream(p[k]).min().getAsDouble()+" "+Arrays.stream(p[k]).max().getAsDouble());
+    }
+    int[][] t=m.getElem("tri");
+    int[] ids=m.getElemEntity("tri");
+    System.out.println("MESH "+m.getNumVertex()+" "+m.getNumElem("tet")+" "+ids.length+" "+m.getMinVolume());
+    if(m.getNumVertex()!=@nodes@ || m.getNumElem("tet")!=@tet4@ || !(m.getMinVolume()>0))
+      throw new RuntimeException("Invalid mesh");
+    for(int j=0;j<ids.length;j++) {
+      int a=t[0][j],b=t[1][j],c=t[2][j];
+      double sum=0;
+      for(int k=0;k<3;k++){
+        int l=(k+1)%3;
+        double v=(p[k][b]-p[k][a])*(p[l][c]-p[l][a])-(p[k][c]-p[k][a])*(p[l][b]-p[l][a]);
+        sum+=v*v;
+      }
+      double area=Math.sqrt(sum)/2;
+      if(!stats.containsKey(ids[j])) stats.put(ids[j],new double[5]);
+      double[] d=stats.get(ids[j]);
+      d[0]++;d[1]+=area;
+      for(int k=0;k<3;k++) d[k+2]+=area*(p[k][a]+p[k][b]+p[k][c])/3;
+    }
+    System.out.println("BOUNDARIES "+stats.size());
+@CHECKS@
+    if(!stats.isEmpty()) throw new RuntimeException("Extra boundaries");
+    if(!reload) {
+    model.component("comp1").selection().create("am_domain","Explicit");
+    model.component("comp1").selection("am_domain").geom(3);
+    model.component("comp1").selection("am_domain").all();
+    model.component("comp1").selection("am_domain").label("@solid@");
+    }
+    if(model.component("comp1").selection("am_domain").entities(3).length!=1 ||
+       !"@solid@".equals(model.component("comp1").selection("am_domain").label())) throw new RuntimeException("Domain");
+    System.out.println("MESH_VERIFIED");
+    return model;
+  }
+  public static void main(String[] args) throws Exception {run();}
+}
