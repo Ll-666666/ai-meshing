@@ -1,0 +1,201 @@
+{
+  "source": "feature_fixture.step",
+  "dimensions_mm": [
+    100.00000019999999,
+    60.0000002,
+    30.000000200000002
+  ],
+  "global_mm": 3.33333334,
+  "cylinders": [
+    {
+      "face": 2,
+      "radius_mm": 5.999999999999998,
+      "target_mm": 0.589048622548086,
+      "arc_segments": [
+        16,
+        16
+      ]
+    },
+    {
+      "face": 9,
+      "radius_mm": 5.0,
+      "target_mm": 0.4908738521234052,
+      "arc_segments": [
+        64,
+        64
+      ]
+    },
+    {
+      "face": 10,
+      "radius_mm": 4.0,
+      "target_mm": 0.39269908169872414,
+      "arc_segments": [
+        64,
+        64
+      ]
+    },
+    {
+      "face": 11,
+      "radius_mm": 6.0,
+      "target_mm": 0.5890486225480862,
+      "arc_segments": [
+        64,
+        64
+      ]
+    }
+  ],
+  "faces": {
+    "front": 1,
+    "cylinder": 2,
+    "face_3": 3,
+    "bottom": 4,
+    "face_5": 5,
+    "left": 6,
+    "right": 7,
+    "back": 8,
+    "hole": 9,
+    "hole_10": 10,
+    "hole_11": 11,
+    "face_12": 12,
+    "face_13": 13,
+    "face_14": 14,
+    "face_15": 15,
+    "face_16": 16,
+    "face_17": 17,
+    "face_18": 18,
+    "face_19": 19,
+    "face_20": 20,
+    "top": 21,
+    "top_22": 22
+  },
+  "features": [
+    {
+      "kind": "fillet",
+      "faces": [
+        2
+      ],
+      "position_mm": [
+        1.757359,
+        1.757359,
+        6.0
+      ],
+      "radius_mm": 6.0
+    },
+    {
+      "kind": "through_hole",
+      "faces": [
+        9
+      ],
+      "position_mm": [
+        20.0,
+        18.0,
+        6.0
+      ],
+      "diameter_mm": 10.0,
+      "depth_mm": 12.0
+    },
+    {
+      "kind": "through_hole",
+      "faces": [
+        10
+      ],
+      "position_mm": [
+        80.0,
+        18.0,
+        6.0
+      ],
+      "diameter_mm": 8.0,
+      "depth_mm": 12.0
+    },
+    {
+      "kind": "blind_hole",
+      "faces": [
+        11
+      ],
+      "position_mm": [
+        50.0,
+        18.0,
+        8.5
+      ],
+      "diameter_mm": 12.0,
+      "depth_mm": 7.0
+    },
+    {
+      "kind": "chamfer",
+      "faces": [
+        3
+      ],
+      "position_mm": [
+        98.5,
+        1.5,
+        6.0
+      ],
+      "leg1_mm": 3.0,
+      "leg2_mm": 3.0,
+      "angle_deg": 45.0
+    },
+    {
+      "kind": "thin_wall",
+      "faces": [
+        13,
+        14
+      ],
+      "position_mm": [
+        50.0,
+        39.0,
+        21.0
+      ],
+      "width_mm": 2.0
+    },
+    {
+      "kind": "narrow_gap",
+      "faces": [
+        13,
+        18
+      ],
+      "position_mm": [
+        50.0,
+        40.75,
+        21.0
+      ],
+      "width_mm": 1.5
+    }
+  ],
+  "thresholds_mm": {
+    "wall": 3.0,
+    "gap": 2.0,
+    "bevel": 5.0
+  },
+  "physical_ids": {
+    "front": 2,
+    "cylinder": 3,
+    "face_3": 4,
+    "bottom": 5,
+    "face_5": 6,
+    "left": 7,
+    "right": 8,
+    "back": 9,
+    "hole": 10,
+    "hole_10": 11,
+    "hole_11": 12,
+    "face_12": 13,
+    "face_13": 14,
+    "face_14": 15,
+    "face_15": 16,
+    "face_16": 17,
+    "face_17": 18,
+    "face_18": 19,
+    "face_19": 20,
+    "face_20": 21,
+    "top": 22,
+    "top_22": 23,
+    "solid": 1
+  },
+  "nodes": 20372,
+  "tet4": 92299,
+  "min_SICN": 0.2244086634964798,
+  "mean_SICN": 0.7819095721770274,
+  "cad_mm3": 77075.94707231692,
+  "mesh_mm3": 77078.35459313859,
+  "volume_error_pct": 0.0031235695610920544
+}

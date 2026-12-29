@@ -1,8 +1,62 @@
 # AI Meshing
 
-**v0.3.0 支持直接导入 STEP / STP 文件。** 选择一个封闭实体，程序会读取尺寸、识别圆柱面、在孔壁附近加密，并生成一阶四面体网格。用内置查看器剖开模型、查看质量云图或拾取单元。
+用 Python 和 Gmsh 将单实体 STEP / STP 文件划分为四面体网格，并用交互式查看器检查截面和单元质量。**v0.4.0 新增六类几何特征识别**，可从几何面和相邻关系提取尺寸、位置与面编号。
 
-![从 STEP 重新划分的带孔平板，橙色为厚度中间的网格截面](docs/step/clip.png)
+## v0.4.0 双筋底板识别实测
+
+![双筋底板上的两个通孔、一个盲孔、圆角、倒角、薄壁和筋间间隙](docs/features/features.png)
+
+蓝色为通孔，橙色为盲孔，绿色为圆角，紫红色为倒角。紫色标出薄壁，红色标出间隙的相对壁面。薄壁与间隙共用的面显示为红色。
+
+### 设计参数与识别结果
+
+[建模脚本](make_fixture.py) 生成一块 100 × 60 × 12 mm 的底板和两条长 60 mm、高 18 mm 的加强筋。识别程序重新读取 [STEP 文件](examples/feature_fixture.step)，从几何数据独立计算下表结果。[原始报告](docs/features/report.json) 保留了各特征的位置、尺寸和几何面编号。
+
+| 特征 | 原始设计 | STEP 识别结果 | 本次面编号 |
+|---|---|---|---|
+| 左通孔 | Ø10，贯穿 12 mm | Ø10，深 12 mm | 9 |
+| 右通孔 | Ø8，贯穿 12 mm | Ø8，深 12 mm | 10 |
+| 中间盲孔 | Ø12，深 7 mm | Ø12，深 7 mm | 11 |
+| 左前圆角 | R6 mm | R6 mm | 2 |
+| 右前倒角 | 两侧各 3 mm，45° | 3 × 3 mm，45° | 3 |
+| 前筋薄壁 | 厚 2 mm | 厚 2 mm | 13、14 |
+| 两筋间隙 | 净距 1.5 mm | 净距 1.5 mm | 13、18 |
+
+**本例 7 处特征均与设计值吻合。** [回归测试](test_features.py) 还对旋转和平移后的副本逐项核对类型、位置和尺寸。面编号可能随导入顺序变化。上述结果仅适用于这组测试件。
+
+### 网格和剖切效果
+
+| [完整网格](docs/features/full.png) | [内部剖切](docs/features/clip.png) |
+|---|---|
+| ![完整三维网格](docs/features/full.png) | ![双筋内部剖切](docs/features/clip.png) |
+| [独立截面](docs/features/section.png) | [SICN 质量云图](docs/features/quality.png) |
+| ![两条筋的截面](docs/features/section.png) | ![剖面单元质量](docs/features/quality.png) |
+
+本次生成 20,372 个节点、92,299 个 Tet4 单元。最低 SICN 为 0.2244，平均值为 0.7819。网格体积相对 CAD 体积的误差约为 0.00312%。
+
+### 识别规则与适用范围
+
+| 特征 | 测试件设计 | 识别依据 |
+|---|---|---|
+| 通孔 | Ø10、Ø8，各深 12 mm | 内凹完整圆柱面，两端无封底 |
+| 盲孔 | Ø12，深 7 mm | 一端有平面圆盘封底 |
+| 圆角 | R6 | 等半径圆柱过渡面与两平面相切 |
+| 倒角 | 3 × 3 mm，45° | 连接两正交平面的斜平面，退距上限 --bevel 5 |
+| 薄壁 | 2 mm | 平行反向面之间采样为材料，厚度上限 --wall 3 |
+| 狭窄间隙 | 1.5 mm | 平行反向面之间采样为空，宽度上限 --gap 2 |
+
+上限单位均为 mm。识别结果用于报告和预览，网格尺寸仍沿用 v0.3 的圆柱面加密规则。识别为几何候选，尚未覆盖分片孔壁、台阶孔、锥底盲孔、变半径圆角和曲面薄壁。复杂遮挡或很小的重叠区域可能导致采样漏判。网格质量和厚度方向分辨率需另行检查。
+
+### 复现实验
+
+按下方快速开始安装依赖后在 PowerShell 运行：
+
+```powershell
+.\.venv\Scripts\python.exe step_mesh.py examples/feature_fixture.step --preview
+.\.venv\Scripts\python.exe -m pytest -q test_features.py test_step_mesh.py
+```
+
+输出在 `step_results/feature_fixture/`。查看 `features.png` 和 `report.json` 的 features 字段。每项包含几何面编号、代表位置（mm）和尺寸。孔以轴线中点定位，薄壁和间隙以采样线段中点定位。共享面的间隙色覆盖薄壁色，需要重新生成测试件时运行 `make_fixture.py`。
 
 ## 快速开始
 
@@ -18,6 +72,8 @@ py -3.12 -m venv .venv
 生成脚本会覆盖 `plate/` 下的同名输出，包括 STEP 几何、MSH 和 VTU 网格、对比图及质量统计。查看器默认打开加密网格。要对比均匀网格，运行 `.\.venv\Scripts\python.exe mesh_viewer.py plate/uniform.vtu`。
 
 ## v0.3.0 导入外部 STEP
+
+![导入带孔平板后的剖切效果](docs/step/clip.png)
 
 安装依赖后，无需运行示例建模脚本即可导入已有文件。在 PowerShell 中运行以下命令之一。
 

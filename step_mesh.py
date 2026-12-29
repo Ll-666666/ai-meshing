@@ -5,6 +5,7 @@ from pathlib import Path
 import gmsh
 import meshio
 import numpy as np
+from features import detect
 
 model = gmsh.model
 mesh = model.mesh
@@ -68,7 +69,7 @@ def configure(size, cylinders):
         f.setAsBackgroundMesh(combined)
 
 
-def generate(source, out, size=None):
+def generate(source, out, size=None, wall=3., gap=2., bevel=5.):
     source, out = Path(source).resolve(), Path(out).resolve()
     if not source.is_file() or source.suffix.lower() not in (".stp",".step"):
         raise ValueError("Select an existing STEP or STP file")
@@ -98,6 +99,7 @@ def generate(source, out, size=None):
             raise ValueError("Estimated mesh too large. Review dimensions and specify --size in mm")
         model.addPhysicalGroup(3,[solid[1]],name="solid")
         groups, cylinders = inspect_faces(bounds,size)
+        features = detect(solid[1],wall,gap,bevel)
         configure(size,cylinders)
         mesh.generate(3)
         tags,_ = mesh.getElementsByType(4)
@@ -122,7 +124,8 @@ def generate(source, out, size=None):
             if len(obj.cells_dict["tetra"])!=len(tags):
                 raise RuntimeError("Tet4 count mismatch")
         report = dict(source=source.name,dimensions_mm=spans.tolist(),global_mm=size,
-            cylinders=cylinders,faces=groups,
+            cylinders=cylinders,faces=groups,features=features,
+            thresholds_mm=dict(wall=wall,gap=gap,bevel=bevel),
             physical_ids={k:int(v[0]) for k,v in data.field_data.items()},
             nodes=len(data.points),tet4=len(tags),min_SICN=float(q.min()),
             mean_SICN=float(q.mean()),cad_mm3=cad,mesh_mm3=float(volumes.sum()),
@@ -139,6 +142,9 @@ if __name__=="__main__":
     ap.add_argument("--out",type=Path)
     ap.add_argument("--size",type=float,help="global size in mm")
     ap.add_argument("--view",action="store_true")
+    ap.add_argument("--wall",type=float,default=3.)
+    ap.add_argument("--gap",type=float,default=2.)
+    ap.add_argument("--bevel",type=float,default=5.)
     ap.add_argument("--preview",action="store_true")
     args = ap.parse_args()
     if args.source is None:
@@ -154,10 +160,13 @@ if __name__=="__main__":
         if not args.preview:
             args.view = True
     folder = args.out or Path("step_results")/args.source.stem
-    print(json.dumps(generate(args.source,folder,args.size),indent=2))
+    report = generate(args.source,folder,args.size,args.wall,args.gap,args.bevel)
+    print(json.dumps(report,indent=2))
     if args.view or args.preview:
         from mesh_viewer import Viewer
         if args.preview:
+            from feature_view import preview
+            preview(folder,report)
             v = Viewer(folder/"mesh.vtu",True)
             try:
                 v.toggle_quality()
