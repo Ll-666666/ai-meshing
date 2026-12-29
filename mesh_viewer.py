@@ -38,7 +38,7 @@ class Viewer:
         self.quality, self.edges, self.selected = True, False, None
         self.parts = {}
         self.window = p = pv.Plotter(off_screen=offscreen, window_size=(1440, 900),
-            shape=(1,2), col_weights=[24,76], border=False, title="AI Meshing  |  0.4.0")
+            shape=(1,2), col_weights=[24,76], border=False, title="AI Meshing  |  0.5.0")
         p.subplot(0,0)
         self.panel = p.renderer
         p.set_background("#102639",all_renderers=False)
@@ -90,7 +90,7 @@ class Viewer:
             prop.BoldOn()
 
     def sidebar(self):
-        self.label("logo",.07,.946,"AI MESHING   /   0.4",22)
+        self.label("logo",.07,.946,"AI MESHING   /   0.5",22)
         self.label("view",.07,.877,"VIEW   /   CUT AXIS",14,"#72dfd3")
         active = {self.mode,3+self.axis}
         if self.quality: active.add(6)

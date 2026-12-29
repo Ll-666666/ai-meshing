@@ -1,0 +1,501 @@
+{
+  "source": "feature_fixture.step",
+  "dimensions_mm": [
+    100.00000019999999,
+    60.0000002,
+    30.000000200000002
+  ],
+  "global_mm": 3.33333334,
+  "cylinders": [
+    {
+      "face": 2,
+      "radius_mm": 5.999999999999998,
+      "target_mm": 0.589048622548086,
+      "arc_segments": [
+        16,
+        16
+      ]
+    },
+    {
+      "face": 9,
+      "radius_mm": 5.0,
+      "target_mm": 0.4908738521234052,
+      "arc_segments": [
+        80,
+        80
+      ]
+    },
+    {
+      "face": 10,
+      "radius_mm": 4.0,
+      "target_mm": 0.39269908169872414,
+      "arc_segments": [
+        80,
+        80
+      ]
+    },
+    {
+      "face": 11,
+      "radius_mm": 6.0,
+      "target_mm": 0.5890486225480862,
+      "arc_segments": [
+        64,
+        64
+      ]
+    }
+  ],
+  "faces": {
+    "front": 1,
+    "cylinder": 2,
+    "face_3": 3,
+    "bottom": 4,
+    "face_5": 5,
+    "left": 6,
+    "right": 7,
+    "back": 8,
+    "hole": 9,
+    "hole_10": 10,
+    "hole_11": 11,
+    "face_12": 12,
+    "face_13": 13,
+    "face_14": 14,
+    "face_15": 15,
+    "face_16": 16,
+    "face_17": 17,
+    "face_18": 18,
+    "face_19": 19,
+    "face_20": 20,
+    "top": 21,
+    "top_22": 22
+  },
+  "features": [
+    {
+      "kind": "fillet",
+      "faces": [
+        2
+      ],
+      "position_mm": [
+        1.757359,
+        1.757359,
+        6.0
+      ],
+      "radius_mm": 6.0
+    },
+    {
+      "kind": "through_hole",
+      "faces": [
+        9
+      ],
+      "position_mm": [
+        20.0,
+        18.0,
+        6.0
+      ],
+      "diameter_mm": 10.0,
+      "depth_mm": 12.0
+    },
+    {
+      "kind": "through_hole",
+      "faces": [
+        10
+      ],
+      "position_mm": [
+        80.0,
+        18.0,
+        6.0
+      ],
+      "diameter_mm": 8.0,
+      "depth_mm": 12.0
+    },
+    {
+      "kind": "blind_hole",
+      "faces": [
+        11
+      ],
+      "position_mm": [
+        50.0,
+        18.0,
+        8.5
+      ],
+      "diameter_mm": 12.0,
+      "depth_mm": 7.0
+    },
+    {
+      "kind": "chamfer",
+      "faces": [
+        3
+      ],
+      "position_mm": [
+        98.5,
+        1.5,
+        6.0
+      ],
+      "leg1_mm": 3.0,
+      "leg2_mm": 3.0,
+      "angle_deg": 45.0
+    },
+    {
+      "kind": "thin_wall",
+      "faces": [
+        13,
+        14
+      ],
+      "position_mm": [
+        50.0,
+        39.0,
+        21.0
+      ],
+      "width_mm": 2.0
+    },
+    {
+      "kind": "narrow_gap",
+      "faces": [
+        13,
+        18
+      ],
+      "position_mm": [
+        50.0,
+        40.75,
+        21.0
+      ],
+      "width_mm": 1.5
+    }
+  ],
+  "thresholds_mm": {
+    "wall": 3.0,
+    "gap": 2.0,
+    "bevel": 5.0
+  },
+  "physical_ids": {
+    "front": 2,
+    "cylinder": 3,
+    "face_3": 4,
+    "bottom": 5,
+    "face_5": 6,
+    "left": 7,
+    "right": 8,
+    "back": 9,
+    "hole": 10,
+    "hole_10": 11,
+    "hole_11": 12,
+    "face_12": 13,
+    "face_13": 14,
+    "face_14": 15,
+    "face_15": 16,
+    "face_16": 17,
+    "face_17": 18,
+    "face_18": 19,
+    "face_19": 20,
+    "face_20": 21,
+    "top": 22,
+    "top_22": 23,
+    "solid": 1
+  },
+  "nodes": 32781,
+  "tet4": 132838,
+  "min_SICN": 0.23086742230685664,
+  "mean_SICN": 0.7577831487424699,
+  "cad_mm3": 77075.94707231692,
+  "mesh_mm3": 77077.68440073013,
+  "volume_error_pct": 0.002254047441763163,
+  "strategy": {
+    "case": {
+      "objective": "local_stress",
+      "loads": [
+        {
+          "region": "top",
+          "type": "distributed_force",
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "region": "through_hole",
+          "type": "fixed"
+        }
+      ],
+      "focus": [
+        "thin_wall_root"
+      ]
+    },
+    "global_mm": 3.33333334,
+    "faces": {
+      "front": {
+        "face": 1,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "cylinder": {
+        "face": 2,
+        "direct_mm": 0.589048622548086,
+        "rules": [
+          0
+        ]
+      },
+      "face_3": {
+        "face": 3,
+        "direct_mm": 1.5,
+        "rules": [
+          4
+        ]
+      },
+      "bottom": {
+        "face": 4,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "face_5": {
+        "face": 5,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "left": {
+        "face": 6,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "right": {
+        "face": 7,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "back": {
+        "face": 8,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "hole": {
+        "face": 9,
+        "direct_mm": 0.39269908169872414,
+        "rules": [
+          1,
+          8
+        ]
+      },
+      "hole_10": {
+        "face": 10,
+        "direct_mm": 0.3141592653589793,
+        "rules": [
+          2,
+          9
+        ]
+      },
+      "hole_11": {
+        "face": 11,
+        "direct_mm": 0.5890486225480862,
+        "rules": [
+          3
+        ]
+      },
+      "face_12": {
+        "face": 12,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "face_13": {
+        "face": 13,
+        "direct_mm": 0.6666666666666666,
+        "rules": [
+          5,
+          6
+        ]
+      },
+      "face_14": {
+        "face": 14,
+        "direct_mm": 0.6666666666666666,
+        "rules": [
+          5
+        ]
+      },
+      "face_15": {
+        "face": 15,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "face_16": {
+        "face": 16,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "face_17": {
+        "face": 17,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "face_18": {
+        "face": 18,
+        "direct_mm": 3.33333334,
+        "rules": [
+          6
+        ]
+      },
+      "face_19": {
+        "face": 19,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "face_20": {
+        "face": 20,
+        "direct_mm": 3.33333334,
+        "rules": []
+      },
+      "top": {
+        "face": 21,
+        "direct_mm": 1.1111111133333333,
+        "rules": [
+          7
+        ]
+      },
+      "top_22": {
+        "face": 22,
+        "direct_mm": 1.1111111133333333,
+        "rules": [
+          7
+        ]
+      }
+    },
+    "rules": [
+      {
+        "region": "fillet",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          2
+        ],
+        "mm": 0.589048622548086,
+        "inner": 1.1999999999999997,
+        "outer": 10.799999999999997,
+        "reason": "保留圆周 64 等分的曲率控制"
+      },
+      {
+        "region": "through_hole",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          9
+        ],
+        "mm": 0.4908738521234052,
+        "inner": 1.0,
+        "outer": 9.0,
+        "reason": "保留圆周 64 等分的曲率控制"
+      },
+      {
+        "region": "through_hole",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          10
+        ],
+        "mm": 0.39269908169872414,
+        "inner": 0.8,
+        "outer": 7.2,
+        "reason": "保留圆周 64 等分的曲率控制"
+      },
+      {
+        "region": "blind_hole",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          11
+        ],
+        "mm": 0.5890486225480862,
+        "inner": 1.2000000000000002,
+        "outer": 10.8,
+        "reason": "保留圆周 64 等分的曲率控制"
+      },
+      {
+        "region": "chamfer",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          3
+        ],
+        "mm": 1.5,
+        "inner": 0.8999999999999999,
+        "outer": 5.333333344,
+        "reason": "短边退距的一半，保留倒角轮廓"
+      },
+      {
+        "region": "thin_wall",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          13,
+          14
+        ],
+        "mm": 0.6666666666666666,
+        "inner": 0.39999999999999997,
+        "outer": 5.333333344,
+        "reason": "薄壁两侧控制尺寸，按厚度的 1/3 起步；不保证实际层数"
+      },
+      {
+        "region": "narrow_gap",
+        "role": "geometry",
+        "dim": 2,
+        "ids": [
+          13,
+          18
+        ],
+        "mm": 3.33333334,
+        "inner": 2.000000004,
+        "outer": 10.00000002,
+        "reason": "单实体静力学无接触条件，空隙不填充单元，共用壁面取更细规则"
+      },
+      {
+        "region": "top",
+        "role": "load",
+        "dim": 2,
+        "ids": [
+          21,
+          22
+        ],
+        "mm": 1.1111111133333333,
+        "inner": 0.666666668,
+        "outer": 5.333333344,
+        "reason": "力的传入区域，细化载荷分布；检查载荷边缘峰值"
+      },
+      {
+        "region": "through_hole",
+        "role": "support",
+        "dim": 2,
+        "ids": [
+          9
+        ],
+        "mm": 0.39269908169872414,
+        "inner": 0.23561944901923448,
+        "outer": 5.333333344,
+        "reason": "固定区域传递反力，约束边缘可能奇异"
+      },
+      {
+        "region": "through_hole",
+        "role": "support",
+        "dim": 2,
+        "ids": [
+          10
+        ],
+        "mm": 0.3141592653589793,
+        "inner": 0.18849555921538758,
+        "outer": 5.333333344,
+        "reason": "固定区域传递反力，约束边缘可能奇异"
+      },
+      {
+        "region": "thin_wall_root",
+        "role": "focus",
+        "dim": 1,
+        "ids": [
+          23,
+          25
+        ],
+        "mm": 0.4,
+        "inner": 0.24,
+        "outer": 5.333333344,
+        "reason": "关注局部应力梯度，尖角处应检查距角点固定距离的应力"
+      }
+    ],
+    "default_reason": "其余区域沿用几何基准尺寸，避免全域加密。各场叠加取小值。"
+  }
+}

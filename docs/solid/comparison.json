@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "nodes": 20372,
+    "tet4": 92299,
+    "min_SICN": 0.2244086634964798,
+    "mean_SICN": 0.7819095721770274,
+    "volume_error_pct": 0.0031235695610920544,
+    "root_median_mm": 3.3333333333333357,
+    "root_tet4": 118,
+    "wall_median_mm": 3.3425767043560843,
+    "wall_tet4": 661
+  },
+  "planned": {
+    "nodes": 32781,
+    "tet4": 132838,
+    "min_SICN": 0.23086742230685664,
+    "mean_SICN": 0.7577831487424699,
+    "volume_error_pct": 0.002254047441763163,
+    "root_median_mm": 0.8564822448999996,
+    "root_tet4": 5977,
+    "wall_median_mm": 1.051243438770441,
+    "wall_tet4": 20139
+  }
+}

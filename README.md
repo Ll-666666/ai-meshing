@@ -1,6 +1,94 @@
 # AI Meshing
 
-用 Python 和 Gmsh 将单实体 STEP / STP 文件划分为四面体网格，并用交互式查看器检查截面和单元质量。**v0.4.0 新增六类几何特征识别**，可从几何面和相邻关系提取尺寸、位置与面编号。
+用 Python 和 Gmsh 将单实体 STEP / STP 文件划分为四面体网格，通过交互式查看器检查截面与单元质量。
+
+## v0.5.0 固体力学智能网格策略规划 Skill
+
+[solid-mesh-planner](skills/solid-mesh-planner/SKILL.md) 根据线弹性静力学的分析目标、载荷、支承和关注区域生成分区网格方案。Codex 把自然语言整理为[工况 JSON](examples/solid_case.json)，[规划程序](solid_plan.py) 将区域匹配到 CAD 面或边，给出目标尺寸、过渡范围和理由。可先审阅方案，再生成 Tet4 网格。
+
+![同一双筋底板 X=50 mm 截面，左为几何基准，右为局部应力规划，橙框为根部采样区](docs/solid/comparison.png)
+
+**双筋底板实测**　固定两个通孔，两条加强筋顶面承受向下分布力，关注 2 mm 薄筋根部。上图左右采用相同截面和比例。根部采样区的单元边长中位数从 **3.333 mm 降至 0.856 mm**，全模型单元数增加 **43.9%**。
+
+### 使用 Codex Skill
+
+在项目根目录打开 Windows PowerShell，使用 Python 3.12 安装依赖。已有虚拟环境可跳过前两行。最后三行将 Skill 复制到个人技能目录，已有同名目录时保留原文件。
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$skills = Join-Path $HOME '.codex\skills'
+New-Item -ItemType Directory -Force $skills | Out-Null
+if (!(Test-Path "$skills\solid-mesh-planner")) { Copy-Item -Recurse .\skills\solid-mesh-planner $skills }
+```
+
+在本项目打开新的 Codex 会话，输入以下示例请求。Skill 需要仓库里的 Python 程序。
+
+> 使用 $solid-mesh-planner 分析 examples/feature_fixture.step。两个通孔固定，两条筋的顶面受向下分布力，重点关注薄筋根部的局部应力。先列出每个区域的目标尺寸和原因，再生成网格并和几何基准比较。
+
+| 工况字段 | 可选输入与行为 |
+|---|---|
+| objective | local_stress 侧重局部应力，displacement 侧重整体位移 |
+| loads | distributed_force 分布力、pressure 压力、line_force 线力 |
+| constraints | fixed 固定、roller 滚动支承 |
+| focus | 特征名、全局极面、指定的 face:编号 或 edge:编号 |
+
+同类区域名匹配全部对应面。指定单处时请核实本次导入的 CAD 拓扑编号。thin_wall_root 仅适用于沿全局 Z 方向的薄筋与水平底面的直线交界。载荷种类和位置参与规划，方向和大小仅记录。本例未指定力的大小。
+
+### 不使用 Codex 时复现实验
+
+直接编辑工况 JSON 即可。以下命令在项目根目录执行，重复运行会覆盖对应输出目录中的同名文件。
+
+```powershell
+# 只生成方案，检查分区和尺寸
+.\.venv\Scripts\python.exe step_mesh.py examples/feature_fixture.step --case examples/solid_case.json --out step_results/stress --plan-only
+# 生成并预览工况网格
+.\.venv\Scripts\python.exe step_mesh.py examples/feature_fixture.step --case examples/solid_case.json --out step_results/stress --preview
+# 不传 --case，按 v0.4.0 规则生成几何基准
+.\.venv\Scripts\python.exe step_mesh.py examples/feature_fixture.step
+# 对比内置双筋件的两个输出目录
+.\.venv\Scripts\python.exe compare_solid.py
+```
+
+在 `step_results/stress/` 查看 [中文方案](docs/solid/plan.md)、[规则参数](docs/solid/plan.json)、[网格报告](docs/solid/report.json) 和 [对比统计](docs/solid/comparison.json)。换成其他零件时，需调整 compare_solid.py 中的文件路径、截面与采样范围。
+
+### 分区方案与实测图
+
+| 区域 | 目标尺寸（mm） | 选择依据 |
+|---|---:|---|
+| 薄筋根部两条边 | 0.400 | 用户指定的局部应力关注区域 |
+| 2 mm 薄壁两侧 | 0.667 | 以壁厚的三分之一作为初始尺寸 |
+| Ø10 / Ø8 固定孔 | 0.393 / 0.314 | 在曲率控制基础上加密支承区域 |
+| 两筋加载顶面 | 1.111 | 细化分布力传入区域 |
+| 盲孔、R6 圆角 | 0.589 | 保持圆周 64 等分的曲率控制 |
+| C3 倒角 | 1.500 | 按短边退距的一半保留轮廓 |
+| 其余底板 | 3.333 | 维持全局参考尺寸 |
+
+本工况未定义接触，筋间空隙不填充实体单元。重叠尺寸场取较小值，实际边长受邻近尺寸场及过渡区影响，目标尺寸不保证厚度方向的单元层数。
+
+| [完整网格](docs/solid/full.png) | [三维剖切](docs/solid/clip.png) |
+|---|---|
+| ![双筋底板工况网格](docs/solid/full.png) | ![内部剖切](docs/solid/clip.png) |
+| [独立截面](docs/solid/section.png) | [SICN 质量云图](docs/solid/quality.png) |
+| ![双筋截面](docs/solid/section.png) | ![单元质量分布](docs/solid/quality.png) |
+
+### v0.4.0 与 v0.5.0 网格对比
+
+| 实测指标 | v0.4.0 几何基准 | v0.5.0 局部应力规划 |
+|---|---:|---:|
+| 节点数 | 20,372 | 32,781 |
+| 四面体总数 | 92,299 | 132,838 |
+| 根部采样区单元数 | 118 | 5,977 |
+| 根部边长中位数（mm） | 3.333 | 0.856 |
+| 薄壁采样区单元数 | 661 | 20,139 |
+| 薄壁边长中位数（mm） | 3.343 | 1.051 |
+| 最低 SICN | 0.224409 | 0.230867 |
+| 平均 SICN | 0.781910 | 0.757783 |
+| 体积相对误差 | 0.003124% | 0.002254% |
+
+[统计脚本](compare_solid.py) 按四面体重心采样。两区的 X 范围均为 20～80 mm。根部取 Y=37～41、Z=11～13 mm，薄壁取 Y=38～40、Z=13～29 mm。每个四面体统计六条边，共享边按单元重复计入。
+
+根部与薄壁的边长中位数分别下降约 74% 和 69%。最低 SICN 略升，平均 SICN 下降。此次仅验证了网格分布，未执行力学求解。尖角处应力可能奇异，建议在距角点固定距离的位置对比应力并做收敛检查。
 
 ## v0.4.0 双筋底板识别实测
 

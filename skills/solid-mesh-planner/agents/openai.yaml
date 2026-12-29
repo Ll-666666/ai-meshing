@@ -1,0 +1,4 @@
+interface:
+  display_name: "固体力学网格规划"
+  short_description: "按静力学工况生成分区网格方案、说明加密原因并核对实际网格"
+  default_prompt: "使用 $solid-mesh-planner 为我的 STEP 零件制定静力学网格方案并对比几何基准。"

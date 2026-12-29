@@ -45,13 +45,14 @@ def inspect_faces(bounds, size):
     return groups, cylinders
 
 
-def configure(size, cylinders):
+def configure(size, cylinders, strategy=None):
     for key,value in dict(MeshSizeExtendFromBoundary=0,MeshSizeFromPoints=0,
                           MeshSizeFromCurvature=12,MeshSizeMax=size).items():
         gmsh.option.setNumber("Mesh."+key,value)
-    fields = []
+    from solid_plan import install
+    fields = install([dict(r,global_mm=size) for r in strategy["rules"] if r["mm"]<size]) if strategy else []
     f = mesh.field
-    for c in cylinders:
+    for c in ([] if strategy else cylinders):
         if c["target_mm"] >= size:
             continue
         dist = f.add("Distance")
@@ -69,7 +70,7 @@ def configure(size, cylinders):
         f.setAsBackgroundMesh(combined)
 
 
-def generate(source, out, size=None, wall=3., gap=2., bevel=5.):
+def generate(source, out, size=None, wall=3., gap=2., bevel=5., case=None, plan_only=False):
     source, out = Path(source).resolve(), Path(out).resolve()
     if not source.is_file() or source.suffix.lower() not in (".stp",".step"):
         raise ValueError("Select an existing STEP or STP file")
@@ -100,7 +101,18 @@ def generate(source, out, size=None, wall=3., gap=2., bevel=5.):
         model.addPhysicalGroup(3,[solid[1]],name="solid")
         groups, cylinders = inspect_faces(bounds,size)
         features = detect(solid[1],wall,gap,bevel)
-        configure(size,cylinders)
+        strategy = None
+        if case is not None:
+            from solid_plan import plan, explain
+            strategy = plan(case,groups,features,cylinders,size)
+            out.mkdir(parents=True,exist_ok=True)
+            (out/"plan.md").write_text(explain(strategy),encoding="utf8")
+            (out/"plan.json").write_text(json.dumps(strategy,ensure_ascii=False,indent=2),encoding="utf8")
+            if plan_only:
+                return strategy
+        elif plan_only:
+            raise ValueError("--plan-only needs --case")
+        configure(size,cylinders,strategy)
         mesh.generate(3)
         tags,_ = mesh.getElementsByType(4)
         q = mesh.getElementQualities(tags,"minSICN")
@@ -130,6 +142,8 @@ def generate(source, out, size=None, wall=3., gap=2., bevel=5.):
             nodes=len(data.points),tet4=len(tags),min_SICN=float(q.min()),
             mean_SICN=float(q.mean()),cad_mm3=cad,mesh_mm3=float(volumes.sum()),
             volume_error_pct=float(abs(volumes.sum()/cad-1)*100))
+        if strategy:
+            report["strategy"]=strategy
         (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf8")
         return report
     finally:
@@ -146,6 +160,8 @@ if __name__=="__main__":
     ap.add_argument("--gap",type=float,default=2.)
     ap.add_argument("--bevel",type=float,default=5.)
     ap.add_argument("--preview",action="store_true")
+    ap.add_argument("--case",type=Path)
+    ap.add_argument("--plan-only",action="store_true")
     args = ap.parse_args()
     if args.source is None:
         from tkinter import Tk, filedialog
@@ -159,9 +175,14 @@ if __name__=="__main__":
         args.source = Path(chosen)
         if not args.preview:
             args.view = True
-    folder = args.out or Path("step_results")/args.source.stem
-    report = generate(args.source,folder,args.size,args.wall,args.gap,args.bevel)
+    case = json.loads(args.case.read_text(encoding="utf-8-sig")) if args.case else None
+    if args.case and not isinstance(case,dict):
+        ap.error("Expected case object")
+    folder = args.out or Path("step_results")/(args.source.stem+("_"+args.case.stem if args.case else ""))
+    report = generate(args.source,folder,args.size,args.wall,args.gap,args.bevel,case,args.plan_only)
     print(json.dumps(report,indent=2))
+    if args.plan_only:
+        raise SystemExit
     if args.view or args.preview:
         from mesh_viewer import Viewer
         if args.preview:

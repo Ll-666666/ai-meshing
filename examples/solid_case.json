@@ -1,0 +1,6 @@
+{
+  "objective": "local_stress",
+  "loads": [{"region":"top","type":"distributed_force","direction":[0,0,-1]}],
+  "constraints": [{"region":"through_hole","type":"fixed"}],
+  "focus": ["thin_wall_root"]
+}
