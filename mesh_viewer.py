@@ -38,7 +38,7 @@ class Viewer:
         self.quality, self.edges, self.selected = True, False, None
         self.parts = {}
         self.window = p = pv.Plotter(off_screen=offscreen, window_size=(1440, 900),
-            shape=(1,2), col_weights=[24,76], border=False, title="AI Meshing  |  0.6.0")
+            shape=(1,2), col_weights=[24,76], border=False, title="AI Meshing  |  0.6.1")
         p.subplot(0,0)
         self.panel = p.renderer
         p.set_background("#102639",all_renderers=False)

@@ -70,7 +70,7 @@ def configure(size, cylinders, strategy=None):
         f.setAsBackgroundMesh(combined)
 
 
-def generate(source, out, size=None, wall=3., gap=2., bevel=5., case=None, plan_only=False):
+def generate(source, out, size=None, wall=3., gap=2., bevel=5., case=None, plan_only=False, scale=1.):
     source, out = Path(source).resolve(), Path(out).resolve()
     if not source.is_file() or source.suffix.lower() not in (".stp",".step"):
         raise ValueError("Select an existing STEP or STP file")
@@ -113,6 +113,9 @@ def generate(source, out, size=None, wall=3., gap=2., bevel=5., case=None, plan_
         elif plan_only:
             raise ValueError("--plan-only needs --case")
         configure(size,cylinders,strategy)
+        if not np.isfinite(scale) or scale<=0:
+            raise ValueError("Invalid size factor")
+        gmsh.option.setNumber("Mesh.MeshSizeFactor",scale)
         mesh.generate(3)
         tags,_ = mesh.getElementsByType(4)
         q = mesh.getElementQualities(tags,"minSICN")
@@ -135,7 +138,7 @@ def generate(source, out, size=None, wall=3., gap=2., bevel=5., case=None, plan_
         for obj in (data,check):
             if len(obj.cells_dict["tetra"])!=len(tags):
                 raise RuntimeError("Tet4 count mismatch")
-        report = dict(source=source.name,dimensions_mm=spans.tolist(),global_mm=size,
+        report = dict(source=source.name,dimensions_mm=spans.tolist(),global_mm=size,size_factor=scale,
             cylinders=cylinders,faces=groups,features=features,
             thresholds_mm=dict(wall=wall,gap=gap,bevel=bevel),
             physical_ids={k:int(v[0]) for k,v in data.field_data.items()},

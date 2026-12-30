@@ -1,0 +1,139 @@
+import com.comsol.model.*;
+import com.comsol.model.util.*;
+import java.util.*;
+
+public class Bench {
+  static String dir="@DIR@/";
+  static Model model;
+  static int[] select(String tag,double[] bounds){
+    model.component("comp1").selection().create(tag,"Box");
+    model.component("comp1").selection(tag).set("entitydim",2);
+    model.component("comp1").selection(tag).set("condition","inside");
+    String[] keys={"xmin","xmax","ymin","ymax","zmin","zmax"};
+    for(int i=0;i<6;i++)model.component("comp1").selection(tag).set(keys[i],bounds[i]+(i%2==0?-.01:.01));
+    int[] ids=model.component("comp1").selection(tag).entities(2);
+    System.out.println("SELECT "+tag+" "+Arrays.toString(ids));
+    if(ids.length==0) throw new RuntimeException(tag);
+    return ids;
+  }
+  static double eval(String type,String expr,int[] ids){
+    String id=model.result().numerical().uniquetag("eval");
+    model.result().numerical().create(id,type);
+    if(ids==null)model.result().numerical(id).selection().all();
+    else model.result().numerical(id).selection().set(ids);
+    model.result().numerical(id).set("expr",new String[]{expr});
+    model.result().numerical(id).set("unit",new String[]{expr.equals("1")?"m^2":"mm"});
+    return model.result().numerical(id).getReal()[0][0];
+  }
+  static void solve(String file,int level,int order,int reps) throws Exception {
+    boolean reference=file.equals("ref");
+    boolean nativeMesh=file.equals("native")||reference;
+    String name=file+level+"p"+order;
+    System.out.println("START "+name);
+    model=ModelUtil.create("Model");
+    model.component().create("comp1",true);
+    model.component("comp1").geom().create("geom1",3);
+    GeomSequence g=model.component("comp1").geom("geom1");
+    g.lengthUnit("mm");
+    model.component("comp1").mesh().create("mesh1");
+    MeshSequence m=model.component("comp1").mesh("mesh1");
+    if(nativeMesh){
+      g.create("imp","Import");
+      g.feature("imp").set("filename",dir+"feature_fixture.step");
+      g.run();
+    }else{
+      m.create("imp","Import");
+      m.feature("imp").set("filename",dir+file+".mphtxt");
+      m.run();
+    }
+    model.component("comp1").physics().create("solid","SolidMechanics","geom1");
+
+    model.component("comp1").physics("solid").prop("ShapeProperty").set("order_displacement",order);
+    model.component("comp1").material().create("mat1","Common");
+    model.component("comp1").material("mat1").propertyGroup("def").set("youngsmodulus","210[GPa]");
+    model.component("comp1").material("mat1").propertyGroup("def").set("poissonsratio","0.30");
+    model.component("comp1").material("mat1").propertyGroup("def").set("density","7850[kg/m^3]");
+    int[] left=select("left",new double[]{15,25,13,23,0,12});
+    int[] right=select("right",new double[]{76,84,14,22,0,12});
+    int[] tops=select("tops",new double[]{20,80,38,46.5,30,30});
+    int[] fixed=Arrays.copyOf(left,left.length+right.length);
+    System.arraycopy(right,0,fixed,left.length,right.length);
+    model.component("comp1").physics("solid").create("fix","Fixed",2);
+    model.component("comp1").physics("solid").feature("fix").selection().set(fixed);
+    model.component("comp1").physics("solid").create("load","BoundaryLoad",2);
+    model.component("comp1").physics("solid").feature("load").selection().set(tops);
+    model.component("comp1").physics("solid").feature("load").set("FperArea",new String[]{"0","0","-1[MPa]"});
+    if(nativeMesh){
+      if(reference){
+        model.component("comp1").selection().create("root","Box");
+        model.component("comp1").selection("root").set("entitydim",1);
+        model.component("comp1").selection("root").set("condition","inside");
+        model.component("comp1").selection("root").set("ymin",37.99);
+        model.component("comp1").selection("root").set("ymax",40.01);
+        model.component("comp1").selection("root").set("zmin",11.99);
+        model.component("comp1").selection("root").set("zmax",12.01);
+        int[] edges=model.component("comp1").selection("root").entities(1);
+        System.out.println("ROOT "+Arrays.toString(edges));
+        if(edges.length<2) throw new RuntimeException("Check root");
+        m.automatic(false);
+        for(String id:m.feature().tags()) if(!id.equals("size")) m.feature().remove(id);
+        m.feature("size").set("hauto",2);
+        m.create("local","Size");
+        m.feature("local").selection().geom("geom1",1);
+        m.feature("local").selection().set(edges);
+        m.feature("local").set("custom","on");
+        m.feature("local").set("hmaxactive",true);
+        m.feature("local").set("hmax",(level/100.0)+"[mm]");
+        m.feature("local").set("hminactive",true);
+        m.feature("local").set("hmin","0.05[mm]");
+        m.create("ft","FreeTet");
+      }else{
+        m.automatic(true);
+        m.autoMeshSize(level);
+      }
+      m.run();
+    }
+    System.out.println("GRID "+name+" "+m.getNumElem("tet")+" "+m.getNumVertex());
+    if(m.getNumElem("tet")>(order==3?68000:270000)){
+      System.out.println("SKIP_MEMORY "+name);
+      ModelUtil.remove("Model");
+      return;
+    }
+    model.study().create("std");
+    model.study("std").create("stat","Stationary");
+    for(int i=0;i<reps;i++){
+      if(i>0)model.sol("sol1").clearSolutionData();
+      long start=System.nanoTime();
+      model.study("std").run();
+      System.out.println("TIME "+name+" "+(System.nanoTime()-start)/1.e9);
+    }
+    double area=eval("IntSurface","1",tops);
+    double fixarea=eval("IntSurface","1",fixed);
+    double max=eval("MaxVolume","solid.disp",null);
+    double avg=eval("AvSurface","-w",tops);
+    System.out.println("GLOBAL "+name+" "+area+" "+fixarea+" "+max+" "+avg);
+    if(Math.abs(area-0.00042)>1e-8 || Math.abs(fixarea-0.000678584)>0.000004)
+      throw new RuntimeException("Check boundary area");
+    model.result().numerical().create("probe","Interp");
+    NumericalFeature f=model.result().numerical("probe");
+    f.set("expr",new String[]{"solid.mises","w"});
+    f.set("unit",new String[]{"MPa","mm"});
+    double[][] pts=new double[3][45];int j=0;
+    for(double x:new double[]{40,45,50,55,60})
+      for(double y:new double[]{38.25,38.5,38.75})
+        for(double z:new double[]{12.75,13,13.25}){
+          pts[0][j]=x;pts[1][j]=y;pts[2][j]=z;j++;
+        }
+    f.setInterpolationCoordinates(pts);
+    double[][][] vals=f.getData();
+    System.out.println("STRESS "+name+" "+Arrays.toString(vals[0][0]));
+    System.out.println("PROBEW "+name+" "+vals[1][0][22]);
+    if((file.equals("native") && level==5)||file.equals("geo")||file.equals("plan"))
+      model.save(dir+name+".mph");
+    System.out.println("DONE "+name);
+    ModelUtil.remove("Model");
+  }
+  public static void main(String[] args)throws Exception{
+    @RUNS@
+  }
+}
