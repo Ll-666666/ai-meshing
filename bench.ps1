@@ -1,6 +1,9 @@
-param([ValidateSet('series','fine','refs','local')][string]$Name='series',
+param([ValidateSet('series','fine','refs','local','budget','lean','trim')][string]$Name='series',
       [string]$Bin='D:\COMSOL62\Multiphysics\bin\win64')
 $Runs=switch ($Name) {
+    trim {'solve("trim",0,2,3);solve("trimFine",0,2,1);'}
+    lean {'solve("lean",0,2,3);solve("leanFine",0,2,1);'}
+    budget {'solve("budget",0,2,3);solve("budgetFine",0,2,1);'}
     series {'solve("native",5,2,3);solve("native",4,2,1);solve("native",3,2,1);solve("native",2,2,1);solve("geo150",0,2,1);solve("plan150",0,2,1);solve("geo",0,2,2);solve("plan",0,2,2);'}
     fine {'solve("native",1,2,1);solve("geo80",0,2,1);solve("plan80",0,2,1);'}
     refs {'solve("native",2,3,1);'}

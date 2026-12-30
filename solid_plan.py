@@ -27,12 +27,18 @@ def roots(features):
 
 
 def plan(case, groups, features, cylinders, size):
-    if set(case) != {"objective","loads","constraints","focus"}:
+    if set(case)-{"strategy"} != {"objective","loads","constraints","focus"}:
         raise ValueError("Expected objective, loads, constraints and focus")
     goal = case["objective"]
     if goal not in ("local_stress","displacement"):
         raise ValueError("Supported linear static goals: local_stress, displacement")
     stress = goal=="local_stress"
+    compact = case.get("strategy","default") in ("root_budget","root_wide","root_narrow")
+    if compact:
+        if not stress or case["focus"] != ["thin_wall_root"]:
+            raise ValueError("root_budget needs local_stress focused on thin_wall_root")
+    elif case.get("strategy","default")!="default":
+        raise ValueError("Unknown mesh strategy")
     rows = []
     def put(region,role,ids,h,reason,dim=2,inner=None,outer=None):
         if not ids:
@@ -60,11 +66,14 @@ def plan(case, groups, features, cylinders, size):
     for c in cylinders:
         s,r = c["face"], c["radius_mm"]
         kind = next((f["kind"] for f in features if s in f["faces"]),"cylinder")
-        put(kind,"geometry",[s],c["target_mm"],"保留圆周 64 等分的曲率控制",2,.2*r,1.8*r)
+        if compact:
+            put(kind,"geometry",[s],2*c["target_mm"],"非关注曲面按圆周 32 等分，缩短过渡带",2,.1*r,1.2*r)
+        else:
+            put(kind,"geometry",[s],c["target_mm"],"保留圆周 64 等分的曲率控制",2,.2*r,1.8*r)
     for item in features:
         kind = item["kind"]
         if kind=="thin_wall":
-            n = 3 if stress else 2
+            n = 3 if stress and not compact else 2
             put(kind,"geometry",item["faces"],item["width_mm"]/n,
                 f"薄壁两侧控制尺寸，按厚度的 1/{n} 起步；不保证实际层数")
         if kind=="chamfer":
@@ -101,7 +110,7 @@ def plan(case, groups, features, cylinders, size):
         dim,ids = resolve(region)
         for s in ids:
             c = next((c for c in cylinders if dim==2 and s==c["face"]),None)
-            ref = c["target_mm"] if c else size/2
+            ref = c["target_mm"]*(1.6 if compact else 1) if c else size/2
             fixed = entry["type"]=="fixed"
             put(region,"support",[s],ref*(.8 if fixed and stress else 1),
                 "固定区域传递反力，约束边缘可能奇异" if fixed else "滚动支承处加密，检查法向反力",dim)
@@ -115,6 +124,15 @@ def plan(case, groups, features, cylinders, size):
         for c in cylinders:
             if dim==2 and c["face"] in ids:
                 h = min(h,c["target_mm"]*.7)
+        if compact:
+            if case["strategy"]=="root_budget":
+                put(region,"focus",ids,h*.8,"筋根边附近保留细网格，缩短向底板的过渡距离",dim,2.2*h,1.35*size)
+                continue
+            if case["strategy"]=="root_narrow":
+                put(region,"focus",ids,h*.85,"缩窄筋根细化带，沿根部直边控制应力梯度",dim,1.6*h,1.35*size)
+                continue
+            put(region,"focus",ids,h*.8,"沿筋根保留精细带，覆盖邻近应力采样区",dim,3.5*h,2*size)
+            continue
         put(region,"focus",ids,h,"关注局部应力梯度，尖角处应检查距角点固定距离的应力" if stress
             else "关注位移，适度细化以检查刚度响应",dim)
     covers = {}

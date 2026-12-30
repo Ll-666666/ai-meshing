@@ -42,3 +42,39 @@ def test_static(tmp_path):
     with pytest.raises(ValueError,match="No geometry"):
         run()
     assert not (tmp_path/"mesh.vtu").exists()
+
+
+def test_root_budget(tmp_path):
+    fixture = Path("examples/feature_fixture.step")
+    case = json.loads(Path("examples/root_budget.json").read_text())
+    def rules():
+        return generate(fixture,tmp_path,case=case,plan_only=True)["rules"]
+    middle, = [r for r in rules() if r["role"]=="focus"]
+    assert middle["mm"] == pytest.approx(.32)
+    case["strategy"] = "root_narrow"
+    narrow = rules()
+    focus, = [r for r in narrow if r["role"]=="focus"]
+    assert focus["mm"] == pytest.approx(.34)
+    assert len(focus["ids"]) == 2
+    assert all(0 <= r["inner"] < r["outer"] for r in narrow)
+    case["strategy"] = "root_wide"
+    wide, = [r for r in rules() if r["role"]=="focus"]
+    assert wide["inner"] > middle["inner"] > focus["inner"]
+    case["focus"] = ["fillet"]
+    with pytest.raises(ValueError, match="thin_wall_root"):
+        rules()
+    case["strategy"] = "missing"
+    with pytest.raises(ValueError, match="Unknown mesh strategy"):
+        rules()
+
+
+def test_budget_selection():
+    from budget_results import recommend
+    base = dict(tets=100, median_s=10, vm_MPa_pct=.2, point_L2_pct=1.)
+    cases = {"plan0p2":base,
+             "lean0p2":dict(base,tets=40,median_s=4,point_L2_pct=1.01),
+             "budget0p2":dict(base,tets=95,median_s=11),
+             "trim0p2":dict(base,tets=60,median_s=6,vm_MPa_pct=.21)}
+    assert recommend(cases)=="plan0p2"
+    cases["trim0p2"]["vm_MPa_pct"] = .19
+    assert recommend(cases)=="trim0p2"

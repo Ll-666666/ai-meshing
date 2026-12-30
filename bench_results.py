@@ -9,7 +9,10 @@ def parse(folder):
     log=(folder/"run.log").read_text(encoding="utf8")
     dofs=iter(map(int,re.findall(r"求解的自由度数[：:]\s*(\d+)",log)))
     records={}
-    for line in (folder/"output.txt").read_text(encoding="utf-8-sig").splitlines():
+    # Windows PowerShell 5 Tee-Object uses UTF-16, PowerShell 7 uses UTF-8.
+    raw = (folder/"output.txt").read_bytes()
+    encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    for line in raw.decode(encoding).splitlines():
         toks=line.split()
         if not toks: continue
         op=toks[0]
